@@ -52,7 +52,7 @@ int main(){
 //     return 0;
 // }
 
-// Optimal
+// Optimal... O(n log n)
 // bool twoSum(vector<int>& nums, int target){
 //     sort(nums.begin(), nums.end());
 
