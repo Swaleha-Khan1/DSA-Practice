@@ -1,105 +1,153 @@
 #include <iostream>
-#include <sstream>
 #include <string>
-#include <vector>
-
+#include <queue>
+#include <sstream>
 using namespace std;
 
 struct TreeNode {
     int val;
     TreeNode* left;
     TreeNode* right;
-    TreeNode(int x) : val(x), left(nullptr), right(nullptr) {}
+
+    TreeNode(int x) {
+        val = x;
+        left = NULL;
+        right = NULL;
+    }
 };
 
 class Codec {
 public:
-    // Encodes a tree to a single string.
+
+    // SERIALIZATION: Tree to String
     string serialize(TreeNode* root) {
-        string out;
-        serializeDFS(root, out);
-        return out;
+
+        if (!root) return "";
+
+        string s = "";
+        queue<TreeNode*> q;
+
+        q.push(root);
+
+        while (!q.empty()) {
+
+            TreeNode* curNode = q.front();
+            q.pop();
+
+            if (curNode == NULL)
+                s.append("#,");
+            else
+                s.append(to_string(curNode->val) + ",");
+
+            if (curNode != NULL) {
+                q.push(curNode->left);
+                q.push(curNode->right);
+            }
+        }
+
+        return s;
     }
 
-    // Decodes your encoded data to tree.
+    // DESERIALIZATION: String to Tree
     TreeNode* deserialize(string data) {
-        stringstream ss(data);
-        return deserializeDFS(ss);
-    }
 
-private:
-    void serializeDFS(TreeNode* node, string& out) {
-        if (!node) {
-            out += "# ";
-            return;
-        }
-        out += to_string(node->val) + " ";
-        serializeDFS(node->left, out);
-        serializeDFS(node->right, out);
-    }
+        if (data.size() == 0) return NULL;
 
-    TreeNode* deserializeDFS(stringstream& ss) {
-        string token;
-        if (!(ss >> token) || token == "#") {
-            return nullptr;
+        stringstream s(data);
+        string str;
+
+        getline(s, str, ',');
+
+        TreeNode* root = new TreeNode(stoi(str));  //str to int
+
+        queue<TreeNode*> q;
+        q.push(root);
+
+        while (!q.empty()) {
+
+            TreeNode* node = q.front();
+            q.pop();
+
+            // Construct left child
+            getline(s, str, ',');
+
+            if (str == "#") {
+                node->left = NULL;
+            }
+            else {
+                TreeNode* leftNode = new TreeNode(stoi(str));
+                node->left = leftNode;
+                q.push(leftNode);
+            }
+
+            // Construct right child
+            getline(s, str, ',');
+
+            if (str == "#") {
+                node->right = NULL;
+            }
+            else {
+                TreeNode* rightNode = new TreeNode(stoi(str));
+                node->right = rightNode;
+                q.push(rightNode);
+            }
         }
-        TreeNode* node = new TreeNode(stoi(token));
-        node->left = deserializeDFS(ss);
-        node->right = deserializeDFS(ss);
-        return node;
+
+        return root;
     }
 };
 
-// Helper: print preorder traversal to verify reconstructed tree
-void printPreorder(TreeNode* root) {
+// Display tree using level order traversal
+void display(TreeNode* root) {
+
     if (!root) {
-        cout << "# ";
+        cout << "Empty tree";
         return;
     }
-    cout << root->val << " ";
-    printPreorder(root->left);
-    printPreorder(root->right);
-}
 
-// Helper: free allocated memory to avoid leaks in local runs
-void deleteTree(TreeNode* root) {
-    if (!root) return;
-    deleteTree(root->left);
-    deleteTree(root->right);
-    delete root;
+    queue<TreeNode*> q;
+    q.push(root);
+
+    while (!q.empty()) {
+
+        TreeNode* node = q.front();
+        q.pop();
+
+        if (node == NULL) {
+            cout << "# ";
+            continue;
+        }
+
+        cout << node->val << " ";
+
+        q.push(node->left);
+        q.push(node->right);
+    }
 }
 
 int main() {
-    Codec ser, deser;
 
-    // Test Case 1: Example tree [1, 2, 3, null, null, 4, 5]
-    TreeNode* root1 = new TreeNode(1);
-    root1->left = new TreeNode(2);
-    root1->right = new TreeNode(3);
-    root1->right->left = new TreeNode(4);
-    root1->right->right = new TreeNode(5);
+    // Creating the original binary tree
+    TreeNode* root = new TreeNode(1);
 
-    string encoded1 = ser.serialize(root1);
-    TreeNode* decoded1 = deser.deserialize(encoded1);
+    root->left = new TreeNode(2);
+    root->right = new TreeNode(3);
 
-    cout << "Test 1 Serialized:   " << encoded1 << "\n";
-    cout << "Test 1 Deserialized: ";
-    printPreorder(decoded1);
-    cout << "\n\n";
+    root->left->left = new TreeNode(4);
+    root->left->right = new TreeNode(5);
 
-    // Test Case 2: Empty tree
-    TreeNode* root2 = nullptr;
-    string encoded2 = ser.serialize(root2);
-    TreeNode* decoded2 = deser.deserialize(encoded2);
+    Codec obj;
 
-    cout << "Test 2 Serialized:   " << encoded2 << "\n";
-    cout << "Test 2 Deserialized: ";
-    printPreorder(decoded2);
-    cout << "\n";
+    // Serialization
+    string data = obj.serialize(root);
 
-    deleteTree(root1);
-    deleteTree(decoded1);
-    deleteTree(decoded2);
+    cout << "Serialized String: " << data << endl;
+
+    // Deserialization
+    TreeNode* newRoot = obj.deserialize(data);
+
+    cout << "\nReconstructed Tree (Level Order): ";
+    display(newRoot);
 
     return 0;
 }
